@@ -22,6 +22,8 @@
   },
   "dependencies": {
     "@keyv/redis": "^5.1.1",
+    "@nestjs-redis/client": "^2.0.1",
+    "@nestjs-redis/throttler-storage": "^2.0.1",
     "@nestjs/cache-manager": "^3.0.1",
     "@nestjs/common": "^11.1.6",
     "@nestjs/config": "^4.0.2",
@@ -42,11 +44,10 @@
     "keyv": "^5.5.0",
     "node-gzip": "^1.1.2",
     "pg": "^8.22.0",
+    "redis": "^6.4.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "tar-stream": "^3.2.0",
-    "tiny-typed-emitter": "^2.1.0",
-    "uuid": "^11.1.0",
     "ws": "^8.18.3"
   },
   "devDependencies": {

@@ -2,22 +2,41 @@ import { INestApplicationContext } from "@nestjs/common";
 import { CorsOptions } from "@nestjs/common/interfaces/external/cors-options.interface";
 import { WsAdapter } from "@nestjs/platform-ws";
 import * as http from "http";
-import { TwitchTokenValidatorService } from "../auth/twitch-token-validatior.service";
-import { WebSocket } from "ws";
-import {
-  TwitchUser,
-  WebSocketUser,
-} from "src/domain/profile-data/profile-types";
-import { v4 as uuid } from "uuid";
+import { TwitchTokenValidatorService } from "../auth/twitch-token-validator.service";
+import { Server, WebSocket } from "ws";
+import { TwitchUser } from "src/domain/profile-data/profile-types";
+import { WsBroadcast } from "./ws-broadcast.service";
 
 export class CustomWsAdaptor extends WsAdapter {
-  apiTokens: string[] = [];
+  private readonly broadcast: WsBroadcast;
+  private readonly twitchTokenValidator: TwitchTokenValidatorService;
 
   constructor(
-    private readonly appOrHttpServer?: INestApplicationContext | undefined,
+    app: INestApplicationContext,
     private readonly defaultCorsOptions?: CorsOptions,
   ) {
-    super(appOrHttpServer);
+    super(app);
+    this.broadcast = app.get(WsBroadcast, { strict: false });
+    this.twitchTokenValidator = app.get(TwitchTokenValidatorService, {
+      strict: false,
+    });
+  }
+
+  bindClientConnect(server: Server, callback: (...args: any[]) => void) {
+    server.on(
+      "connection",
+      (client: WebSocket, request: http.IncomingMessage) => {
+        this.broadcast.add(client);
+        callback(client, request);
+      },
+    );
+  }
+
+  bindClientDisconnect(client: WebSocket, callback: () => void) {
+    client.on("close", () => {
+      this.broadcast.remove(client);
+      callback();
+    });
   }
 
   create(
@@ -38,14 +57,6 @@ export class CustomWsAdaptor extends WsAdapter {
     port: number,
     httpServer = http.createServer(),
   ) {
-    const twitchTokenValidator = this.appOrHttpServer?.get(
-      TwitchTokenValidatorService,
-    );
-
-    if (!twitchTokenValidator) {
-      return;
-    }
-
     if (this.httpServersRegistry.has(port)) {
       return;
     }
@@ -60,10 +71,10 @@ export class CustomWsAdaptor extends WsAdapter {
         let isRequestDelegated = false;
         for (const wsServer of wsServersCollection) {
           if (pathname === wsServer.path) {
-            let user: WebSocketUser | null = null;
+            let user: TwitchUser | undefined = undefined;
             if (wsServer?.options?.auth) {
               const twitchUser =
-                await twitchTokenValidator.validateAuthorizationHeaderAndGetUserData(
+                await this.twitchTokenValidator.validateAuthorizationHeaderAndGetUserData(
                   request.headers["authorization"],
                 );
               if (!twitchUser) {
@@ -71,42 +82,38 @@ export class CustomWsAdaptor extends WsAdapter {
                 socket.destroy();
                 return;
               }
-              const clientId = uuid();
-              user = { ...twitchUser, clientId };
+              user = twitchUser;
             }
             wsServer.handleUpgrade(
               request,
               socket,
               head,
               (client: WebSocket) => {
-                const pingInterval = setInterval(() => {
-                  if (client.readyState === WebSocket.OPEN) {
-                    client.ping();
-                  } else {
-                    clearInterval(pingInterval);
-                  }
-                }, 30_000);
-
-                let pongTimeout: NodeJS.Timeout;
+                let missedPongs = 0;
 
                 client.on("pong", () => {
-                  clearTimeout(pongTimeout);
-                  pongTimeout = setTimeout(() => {
+                  missedPongs = 0;
+                });
+
+                const pingInterval = setInterval(() => {
+                  if (client.readyState !== WebSocket.OPEN) {
+                    clearInterval(pingInterval);
+                    return;
+                  }
+                  if (missedPongs >= 2) {
                     clearInterval(pingInterval);
                     client.terminate();
-                  }, 75_000);
-                });
-
-                client.on("close", () => {
-                  clearInterval(pingInterval);
-                  clearTimeout(pongTimeout);
-                });
-
-                if (client.readyState === WebSocket.OPEN) {
+                    return;
+                  }
+                  missedPongs++;
                   client.ping();
-                }
+                }, 30_000);
 
-                (socket as any).user = user;
+                client.on("close", () => clearInterval(pingInterval));
+
+                client.ping();
+
+                client.user = user;
                 wsServer.emit("connection", client, request);
               },
             );

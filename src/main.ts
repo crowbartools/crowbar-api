@@ -20,6 +20,9 @@ async function bootstrap() {
     "app.maxRequestBodySize",
   );
 
+  // Lets Redis connections and websocket subscriptions close cleanly on SIGTERM
+  app.enableShutdownHooks();
+
   app.use(helmet());
 
   app.useGlobalPipes(new ValidationPipe());
@@ -31,10 +34,10 @@ async function bootstrap() {
 
   app.useWebSocketAdapter(new CustomWsAdaptor(app));
 
-  app.useBodyParser('json', { limit: maxRequestBodySize });
-  app.useBodyParser('text', { limit: maxRequestBodySize });
-  app.useBodyParser('urlencoded', { limit: maxRequestBodySize });
-  app.useBodyParser('raw', { limit: maxRequestBodySize });
+  app.useBodyParser("json", { limit: maxRequestBodySize });
+  app.useBodyParser("text", { limit: maxRequestBodySize });
+  app.useBodyParser("urlencoded", { limit: maxRequestBodySize });
+  app.useBodyParser("raw", { limit: maxRequestBodySize });
 
   const config = new DocumentBuilder()
     .setTitle("Crowbar API")

@@ -20,7 +20,7 @@ export class WebhookController {
   ) {}
 
   @Post("/:twitchUserId/:webhookId")
-  handleWebhook(
+  async handleWebhook(
     @Param("twitchUserId") twitchUserId: string,
     @Param("webhookId", ParseUUIDPipe) webhookId: string,
     @Body() payload: unknown,
@@ -34,7 +34,7 @@ export class WebhookController {
       } catch {}
     }
 
-    this.firebotWebhooksService.handleWebhook(
+    await this.firebotWebhooksService.handleWebhook(
       twitchUserId,
       webhookId,
       payload,

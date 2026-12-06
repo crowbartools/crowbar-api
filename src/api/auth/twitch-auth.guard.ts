@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { Request } from "express";
-import { TwitchTokenValidatorService } from "./twitch-token-validatior.service";
+import { TwitchTokenValidatorService } from "./twitch-token-validator.service";
 
 @Injectable()
 export class TwitchAuthGuard implements CanActivate {

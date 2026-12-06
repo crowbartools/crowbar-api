@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { ApiResponse } from "@nestjs/swagger";
-import { PluginCacheService } from "../../../domain/plugins/plugin-cache.service";
+import { PluginCatalogService } from "../../../domain/plugins/plugin-catalog.service";
 import { PluginStatsService } from "../../../domain/plugins/plugin-stats.service";
 import { TwitchAuth } from "../../decorators/twitch-auth";
 import { CurrentUser } from "../../decorators/current-user.decorator";
@@ -21,7 +21,7 @@ import { PluginUpdateCheckDto } from "./dtos/plugin-update-check.dto";
 })
 export class PluginsController {
   constructor(
-    private readonly pluginCache: PluginCacheService,
+    private readonly pluginCatalog: PluginCatalogService,
     private readonly pluginStats: PluginStatsService,
   ) { }
 
@@ -31,7 +31,7 @@ export class PluginsController {
     status: 204,
   })
   async refreshCache() {
-    await this.pluginCache.refreshCache(true);
+    await this.pluginCatalog.refreshCache();
   }
 
   @Post("search")
@@ -39,7 +39,7 @@ export class PluginsController {
   async searchPlugins(
     @Body() body: PluginSearchDto,
   ) {
-    return await this.pluginCache.searchPlugins({
+    return await this.pluginCatalog.searchPlugins({
       query: body.query,
       category: body.category,
       features: body.features,
@@ -56,7 +56,7 @@ export class PluginsController {
   async checkPluginsForUpdates(
     @Body() request: PluginUpdateCheckDto
   ) {
-    return await this.pluginCache.checkPluginsForUpdates(request);
+    return await this.pluginCatalog.checkPluginsForUpdates(request);
   }
 
   @Post("track-download")
@@ -66,7 +66,7 @@ export class PluginsController {
     @Body() body: PluginRefDto,
     @CurrentUser() user: TwitchUser
   ) {
-    const validPluginVersion = await this.pluginCache.pluginVersionExists(body.author, body.name, body.version);
+    const validPluginVersion = await this.pluginCatalog.pluginVersionExists(body.author, body.name, body.version);
     if (!validPluginVersion) {
       return;
     }

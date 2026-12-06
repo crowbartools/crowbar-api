@@ -12,4 +12,5 @@ export default registerAs("app", () => ({
   steamWebApiKey: process.env.STEAM_WEB_API_KEY || "",
   redisUrl: process.env.REDIS_URL || "",
   databaseUrl: process.env.DATABASE_URL || "",
+  apiKey: process.env.API_KEY || "",
 }));

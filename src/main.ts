@@ -6,6 +6,7 @@ import { AppModule } from "./app.module";
 import { ConfigService } from "@nestjs/config";
 import { CustomWsAdaptor } from "./api/socket/custom-ws-adaptor";
 import type { NestExpressApplication } from "@nestjs/platform-express";
+import { API_KEY_HEADER } from "./api/auth/api-key.guard";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -47,9 +48,12 @@ async function bootstrap() {
       {
         type: "http",
         scheme: "bearer",
-        bearerFormat: "JWT",
       },
       "twitchAuth",
+    )
+    .addApiKey(
+      { type: "apiKey", in: "header", name: API_KEY_HEADER },
+      "apiKey",
     )
     .build();
   const document = SwaggerModule.createDocument(app, config);

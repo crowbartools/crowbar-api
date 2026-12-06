@@ -5,14 +5,12 @@ import {
   NotFoundException,
   Param,
   Put,
-  UseGuards,
 } from "@nestjs/common";
-import { TwitchAuthGuard } from "src/api/auth/twitch-auth.guard";
 import { ProfileDataCacheService } from "src/domain/profile-data/profile-data-cache.service";
 import { ProfileDataDto } from "./dtos/profile-data-body.dto";
-import { ApiBearerAuth } from "@nestjs/swagger";
 import { CurrentUser } from "src/api/decorators/current-user.decorator";
 import type { TwitchUser } from "src/domain/profile-data/profile-types";
+import { TwitchAuth } from "src/api/decorators/twitch-auth";
 
 @Controller({
   path: "profile-data",
@@ -32,8 +30,7 @@ export class ProfileDataController {
   }
 
   @Put()
-  @UseGuards(TwitchAuthGuard)
-  @ApiBearerAuth("twitchAuth")
+  @TwitchAuth()
   async storeProfileData(
     @CurrentUser() user: TwitchUser,
     @Body() profileData: ProfileDataDto,

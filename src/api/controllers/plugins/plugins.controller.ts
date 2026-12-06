@@ -4,7 +4,6 @@ import {
   Post,
   HttpCode,
   Body,
-  NotFoundException,
 } from "@nestjs/common";
 import { ApiResponse } from "@nestjs/swagger";
 import { PluginCatalogService } from "../../../domain/plugins/plugin-catalog.service";
@@ -15,6 +14,7 @@ import type { TwitchUser } from "../../../domain/profile-data/profile-types";
 import { PluginRefDto } from "./dtos/plugin-ref.dto";
 import { PluginSearchDto } from "./dtos/plugin-search.dto";
 import { PluginUpdateCheckDto } from "./dtos/plugin-update-check.dto";
+import { ApiKeyAuth } from "src/api/decorators/api-key-auth";
 
 @Controller({
   path: "plugins",
@@ -30,6 +30,7 @@ export class PluginsController {
   @ApiResponse({
     status: 204,
   })
+  @ApiKeyAuth()
   async refreshCache() {
     await this.pluginCatalog.refreshCache();
   }

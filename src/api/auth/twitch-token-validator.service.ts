@@ -3,11 +3,13 @@ import { Inject, Injectable } from "@nestjs/common";
 import { ConfigType } from "@nestjs/config";
 import axios, { AxiosResponse } from "axios";
 import { Cache } from "cache-manager";
+import { createHash } from "crypto";
 import { TwitchUser } from "src/domain/profile-data/profile-types";
 import appConfig from "src/infrastructure/config";
 
 const AUTH_SCHEME = "bearer";
 const AUTH_REGEX = /(\S+)\s+(\S+)/;
+const VALIDATION_CACHE_TTL_MS = 60 * 60 * 1000;
 
 type TwitchValidateResponse = {
   client_id: string;
@@ -40,12 +42,8 @@ export class TwitchTokenValidatorService {
       return null;
     }
 
-    const validatedTokenData = await this.cacheManager.wrap(
+    const validatedTokenData = await this.getCachedOrValidateToken(
       parsedAuthHeader.token,
-      async () => {
-        return await this.getValidatedToken(parsedAuthHeader.token);
-      },
-      { ttl: 60 * 60 /* 1 hour */, refreshThreshold: 55 * 60 /* 55 minutes */ },
     );
 
     if (validatedTokenData == null) {
@@ -60,6 +58,26 @@ export class TwitchTokenValidatorService {
       twitchUsername: validatedTokenData.login,
       twitchUserId: validatedTokenData.user_id,
     };
+  }
+
+  private async getCachedOrValidateToken(
+    twitchToken: string,
+  ): Promise<TwitchValidateResponse | null> {
+    // hash token so raw value isn't stored in the cache
+    const tokenHash = createHash("sha256").update(twitchToken).digest("hex");
+    const cacheKey = `twitch-token:${tokenHash}`;
+
+    const cached =
+      await this.cacheManager.get<TwitchValidateResponse>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const validated = await this.getValidatedToken(twitchToken);
+    if (validated) {
+      await this.cacheManager.set(cacheKey, validated, VALIDATION_CACHE_TTL_MS);
+    }
+    return validated;
   }
 
   private async getValidatedToken(

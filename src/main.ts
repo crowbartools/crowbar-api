@@ -6,6 +6,7 @@ import { AppModule } from "./app.module";
 import { ConfigService } from "@nestjs/config";
 import { CustomWsAdaptor } from "./api/socket/custom-ws-adaptor";
 import type { NestExpressApplication } from "@nestjs/platform-express";
+import { API_KEY_HEADER } from "./api/auth/api-key.guard";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -20,6 +21,9 @@ async function bootstrap() {
     "app.maxRequestBodySize",
   );
 
+  // Lets Redis connections and websocket subscriptions close cleanly on SIGTERM
+  app.enableShutdownHooks();
+
   app.use(helmet());
 
   app.useGlobalPipes(new ValidationPipe());
@@ -31,10 +35,10 @@ async function bootstrap() {
 
   app.useWebSocketAdapter(new CustomWsAdaptor(app));
 
-  app.useBodyParser('json', { limit: maxRequestBodySize });
-  app.useBodyParser('text', { limit: maxRequestBodySize });
-  app.useBodyParser('urlencoded', { limit: maxRequestBodySize });
-  app.useBodyParser('raw', { limit: maxRequestBodySize });
+  app.useBodyParser("json", { limit: maxRequestBodySize });
+  app.useBodyParser("text", { limit: maxRequestBodySize });
+  app.useBodyParser("urlencoded", { limit: maxRequestBodySize });
+  app.useBodyParser("raw", { limit: maxRequestBodySize });
 
   const config = new DocumentBuilder()
     .setTitle("Crowbar API")
@@ -44,9 +48,12 @@ async function bootstrap() {
       {
         type: "http",
         scheme: "bearer",
-        bearerFormat: "JWT",
       },
       "twitchAuth",
+    )
+    .addApiKey(
+      { type: "apiKey", in: "header", name: API_KEY_HEADER },
+      "apiKey",
     )
     .build();
   const document = SwaggerModule.createDocument(app, config);

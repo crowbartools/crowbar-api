@@ -6,12 +6,11 @@ import {
   NotFoundException,
   Param,
   Post,
-  UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiConsumes, ApiResponse } from "@nestjs/swagger";
-import { TwitchAuthGuard } from "src/api/auth/twitch-auth.guard";
+import { ApiConsumes, ApiResponse } from "@nestjs/swagger";
 import { DataBinCacheService } from "src/domain/data-bin/data-bin-cache.service";
 import { StoreDataResponseDto } from "./dtos/store-data-response.dto";
+import { TwitchAuth } from "src/api/decorators/twitch-auth";
 
 @Controller({
   path: "data-bin",
@@ -20,8 +19,7 @@ export class DataBinController {
   constructor(private readonly dataBinCache: DataBinCacheService) {}
 
   @Post()
-  @UseGuards(TwitchAuthGuard)
-  @ApiBearerAuth("twitchAuth")
+  @TwitchAuth()
   @ApiConsumes("text/plain")
   @ApiResponse({
     type: StoreDataResponseDto,

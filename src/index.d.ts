@@ -1,10 +1,17 @@
+import { TwitchUser } from "./domain/profile-data/profile-types";
+
 declare global {
-  declare module "express-serve-static-core" {
+  namespace Express {
     interface Request {
-      user?: {
-        twitchUsername: string;
-        twitchUserId: string;
-      };
+      user?: TwitchUser;
     }
   }
 }
+
+declare module "ws" {
+  interface WebSocket {
+    user?: TwitchUser;
+  }
+}
+
+export {};
